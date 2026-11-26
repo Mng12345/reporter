@@ -1,6 +1,6 @@
 {
   "name": "@mng12345/reporter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Agent skill: 工具调用节奏与中途汇报（每 5 轮工具调用强制三行汇报，含 R{n} 自证标记）",
   "keywords": [
     "agent-skill",
@@ -17,6 +17,7 @@
   "files": [
     "SKILL.md",
     "README.md",
+    "CHANGELOG.zh.md",
     "LICENSE"
   ],
   "repository": {
