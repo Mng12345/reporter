@@ -1,6 +1,6 @@
 {
   "name": "@mng12345/reporter",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Agent skill: 周期复盘、累计规划与进度汇报（每 5 轮含工具调用的回复输出三行检查点，含 R{n} 自证标记）",
   "keywords": [
     "agent-skill",
