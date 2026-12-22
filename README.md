@@ -87,6 +87,12 @@ ln -s "$pkg" ~/.zcode/skills/reporter
 
 装好本技能后，全局 `AGENTS.md` 里原来那段「工具调用节奏与中途汇报（硬规则）」可以删掉：规则正文已完整搬进 `SKILL.md`。删之前请先确认技能能被正常加载。
 
+## DSH 汇报提醒插件
+
+`dsh-plugin/` 另附一个独立的 DSH Host 插件：为每个 Session 独立统计带工具调用的助手回复，主对话、side conversation 与各级子 Agent 都覆盖；每满 N 轮（默认 5）在下一条模型回复前插入一条可见的检查点提醒。可在 DSH 的 **设置 → 汇报提醒** 里修改间隔，只提醒、不拦工具，也不依赖或改写 `SKILL.md`。
+
+安装：在 DSH 插件页选择添加本地插件目录 `dsh-plugin`，或由插件管理器安装该目录。详见 [dsh-plugin/README.md](./dsh-plugin/README.md)。
+
 ## 许可
 
 [MIT](./LICENSE) © 2026 Mng12345

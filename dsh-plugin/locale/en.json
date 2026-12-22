@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Reporter reminder",
+    "description": "Applies to all conversations, including side conversations and subagents at every depth. Adds a visible checkpoint reminder after every N assistant replies that use tools (default 5). Change the interval in Settings → Reporter reminder. It reads local session events only, makes no network requests, does not block tools, and does not verify that the reply follows the reminder. Turning the plugin off stops all reminders."
+  }
+}

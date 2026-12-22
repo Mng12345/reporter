@@ -1,0 +1,3 @@
+- insert:
+    - id: reporter-reminder
+      name: '@mng12345/dsh-reporter-reminder'
