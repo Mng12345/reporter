@@ -1,7 +1,7 @@
 {
   "name": "reporter-reminder",
-  "version": "0.1.0",
-  "description": "Checkpoint reminders for every N tool-using assistant replies in ZCode.",
+  "version": "0.2.0",
+  "description": "Native Rust checkpoint reminders for every N tool-using assistant replies in ZCode.",
   "author": {
     "name": "Mng12345"
   },

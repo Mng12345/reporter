@@ -6,8 +6,8 @@
         "hooks": [
           {
             "type": "process",
-            "command": "node",
-            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/reporter-hook.mjs", "--interval", "${user_config.interval}"],
+            "command": "${ZCODE_PLUGIN_ROOT}/bin/reporter-hook.exe",
+            "args": ["--interval", "${user_config.interval}"],
             "timeoutMs": 10000,
             "statusMessage": "重置汇报提醒计数"
           }
@@ -19,8 +19,8 @@
         "hooks": [
           {
             "type": "process",
-            "command": "node",
-            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/reporter-hook.mjs", "--interval", "${user_config.interval}"],
+            "command": "${ZCODE_PLUGIN_ROOT}/bin/reporter-hook.exe",
+            "args": ["--interval", "${user_config.interval}"],
             "timeoutMs": 10000,
             "statusMessage": "检查汇报提醒"
           }
@@ -32,8 +32,8 @@
         "hooks": [
           {
             "type": "process",
-            "command": "node",
-            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/reporter-hook.mjs", "--interval", "${user_config.interval}"],
+            "command": "${ZCODE_PLUGIN_ROOT}/bin/reporter-hook.exe",
+            "args": ["--interval", "${user_config.interval}"],
             "timeoutMs": 10000,
             "statusMessage": "检查汇报提醒"
           }
@@ -45,8 +45,8 @@
         "hooks": [
           {
             "type": "process",
-            "command": "node",
-            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/reporter-hook.mjs", "--interval", "${user_config.interval}"],
+            "command": "${ZCODE_PLUGIN_ROOT}/bin/reporter-hook.exe",
+            "args": ["--interval", "${user_config.interval}"],
             "timeoutMs": 10000,
             "statusMessage": "检查汇报提醒"
           }
@@ -58,8 +58,8 @@
         "hooks": [
           {
             "type": "process",
-            "command": "node",
-            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/reporter-hook.mjs", "--interval", "${user_config.interval}"],
+            "command": "${ZCODE_PLUGIN_ROOT}/bin/reporter-hook.exe",
+            "args": ["--interval", "${user_config.interval}"],
             "timeoutMs": 10000,
             "statusMessage": "检查汇报提醒"
           }

@@ -1,0 +1,30 @@
+[package]
+name = "reporter-reminder-zcode"
+version = "0.2.0"
+edition = "2021"
+description = "Native reporter checkpoint reminder hook for ZCode"
+license = "MIT"
+repository = "https://github.com/Mng12345/reporter"
+publish = false
+
+[lib]
+name = "reporter_reminder_zcode"
+path = "src/lib.rs"
+
+[[bin]]
+name = "reporter-hook"
+path = "src/main.rs"
+
+[dependencies]
+hex = "0.4"
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"

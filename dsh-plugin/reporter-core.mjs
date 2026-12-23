@@ -2,7 +2,7 @@
  * Host-agnostic reporter reminder rules and copy.
  *
  * Canonical source: shared/reporter-core.mjs
- * Generated copies: dsh-plugin/reporter-core.mjs and zcode-plugin/lib/reporter-core.mjs
+ * Generated copy: dsh-plugin/reporter-core.mjs
  * Keep copies byte-identical; run `npm run sync:shared`.
  */
 

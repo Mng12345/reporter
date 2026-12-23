@@ -95,11 +95,11 @@ ln -s "$pkg" ~/.zcode/skills/reporter
 
 ## ZCode 汇报提醒插件
 
-`zcode-plugin/` 是同一仓库中的 ZCode Hook 型插件。默认每 5 轮带工具调用的助手回复注入一次三行检查点提醒，按会话独立计数，通过 ZCode 官方 Hook 数据契约实现。
+`zcode-plugin/` 是同一仓库中的 ZCode Hook 型插件，v0.2.0 起使用原生 Rust 可执行文件直接处理每次 Hook，不再每次启动 Node 进程。默认每 5 轮带工具调用的助手回复注入一次三行检查点提醒，按会话独立计数；transcript 为空时回退到 ZCode 本地会话数据库的只读查询。
 
-安装：在 ZCode 的 **插件市场 → 添加 → 添加插件市场** 填写 `Mng12345/reporter`，确认后到 **个人** 分段找到 `reporter-reminder` 安装并启用。目标机器 `PATH` 中需要 Node.js。详见 [zcode-plugin/README.md](./zcode-plugin/README.md)。
+安装：在 ZCode 的 **插件市场 → 添加 → 添加插件市场** 填写 `Mng12345/reporter`，确认后到 **个人** 分段找到 `reporter-reminder` 更新到 `0.2.0` 并启用。当前直接提供 Windows x64 预编译二进制，不需要 Node.js；其他平台需用 Rust 从源码构建。详见 [zcode-plugin/README.md](./zcode-plugin/README.md)。
 
-DSH 与 ZCode 插件共用 `shared/reporter-core.mjs` 的纯提醒规则；修改共享源后运行 `npm run sync:shared`，再运行 `npm test`。当前验证范围与仍需真实 ZCode 客户端确认的项目见插件 README。
+DSH 使用 `shared/reporter-core.mjs` 的纯提醒规则；ZCode Rust 版独立实现同一提醒文案，不再依赖该生成副本。修改 DSH 共享源后运行 `npm run sync:shared`，再运行 `npm test`。当前验证范围与仍需真实 ZCode 客户端确认的项目见插件 README。
 
 ## 许可
 

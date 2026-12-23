@@ -7,7 +7,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const sourcePath = path.join(root, 'shared', 'reporter-core.mjs')
 const targets = [
   path.join(root, 'dsh-plugin', 'reporter-core.mjs'),
-  path.join(root, 'zcode-plugin', 'lib', 'reporter-core.mjs'),
 ]
 const check = process.argv.includes('--check')
 const source = await readFile(sourcePath)

@@ -17,7 +17,8 @@
   "scripts": {
     "sync:shared": "node scripts/sync-shared.mjs",
     "check:shared": "node scripts/sync-shared.mjs --check",
-    "test": "npm run check:shared && node --test \"dsh-plugin/test/*.test.mjs\" \"zcode-plugin/test/*.test.mjs\""
+    "test": "npm run check:shared && node --test \"dsh-plugin/test/*.test.mjs\" && npm run test:zcode",
+    "test:zcode": "cargo test --manifest-path zcode-plugin/Cargo.toml"
   },
   "files": [
     "SKILL.md",
