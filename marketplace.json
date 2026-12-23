@@ -1,0 +1,14 @@
+{
+  "name": "mng12345-reporter",
+  "description": "Reporter checkpoint reminder plugin for ZCode",
+  "plugins": [
+    {
+      "name": "reporter-reminder",
+      "source": "./zcode-plugin",
+      "version": "0.1.0",
+      "description": "Checkpoint reminders for every N tool-using assistant replies in ZCode.",
+      "category": "productivity",
+      "tags": ["reporter", "reminder", "checkpoint", "hooks"]
+    }
+  ]
+}

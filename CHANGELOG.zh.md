@@ -7,6 +7,8 @@
 - 新增独立的 DSH 汇报提醒插件（`dsh-plugin/`）：为每个 Session 分别统计带工具调用的助手回复，主对话、side conversation 与各级子 Agent 均适用；默认每 5 轮在下一条模型回复前插入可见的三行检查点提醒，只提醒，不拦工具。
 - DSH 设置页新增「汇报提醒」页面：可改轮次间隔（默认 5、整数且至少 1），保存后即时生效、无需重启，支持恢复默认；配置持久化到 DSH profile。
 - 计数从各 Session 自己的会话日志投影得到，只有真实用户消息清零；上下文压缩、插件提醒、工具结果不重置计数，父会话也不并入子 Agent 的内部轮次。回合即将提前关闭时用 `steer` 兜底送出提醒。
+- 新增 ZCode Hook 型汇报提醒插件（`zcode-plugin/`）：注册 `UserPromptSubmit`、`PreToolUse`、`PostToolUse`、`PostToolUseFailure`、`Stop`，按会话独立计数、并行工具调用去重，到点通过 `additionalContext` 注入三行提醒，并以 `Stop` 的 `decision: "block"` 兜底。仓库根新增 `marketplace.json`，用户可添加 GitHub 仓库地址作为 ZCode 插件市场。
+- 将 DSH/ZCode 共用的纯提醒规则抽到 `shared/reporter-core.mjs`，构建副本由 `scripts/sync-shared.mjs` 维护；DSH 原有行为与测试不变，新增 12 项 ZCode 测试。
 
 ## 1.1.2 - 2026-12-03
 

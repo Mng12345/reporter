@@ -1,0 +1,26 @@
+{
+  "name": "reporter-reminder",
+  "version": "0.1.0",
+  "description": "Checkpoint reminders for every N tool-using assistant replies in ZCode.",
+  "author": {
+    "name": "Mng12345"
+  },
+  "homepage": "https://github.com/Mng12345/reporter",
+  "repository": "https://github.com/Mng12345/reporter",
+  "license": "MIT",
+  "keywords": [
+    "reporter",
+    "reminder",
+    "checkpoint",
+    "productivity",
+    "hooks"
+  ],
+  "userConfig": {
+    "interval": {
+      "type": "number",
+      "title": "提醒间隔（轮）",
+      "description": "每隔几轮含工具调用的助手回复提醒一次，默认 5。",
+      "default": 5
+    }
+  }
+}

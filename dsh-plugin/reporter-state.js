@@ -1,12 +1,26 @@
 /**
- * Pure state fold and reminder rules for the reporter reminder plugin.
+ * DSH event fold and reminder message construction.
  *
- * This module deliberately imports no DSH runtime package so it can be tested
- * with plain Node. The state is derived only from committed Session events.
+ * Host-agnostic rules live in reporter-core.mjs (a generated copy of
+ * shared/reporter-core.mjs). This module re-exports them to keep the DSH
+ * plugin's public surface unchanged.
  */
 
-/** Default reminder interval, in tool-using assistant replies. */
-export const DEFAULT_INTERVAL = 5
+import {
+  buildReminderText,
+  countToolRound,
+  createReporterState,
+  isReminderDue,
+  markReminderSent,
+} from './reporter-core.mjs'
+
+export {
+  DEFAULT_INTERVAL,
+  buildReminderText,
+  createReporterState,
+  isReminderDue,
+  normalizeInterval,
+} from './reporter-core.mjs'
 
 /** Message source kind used for the plugin's own visible notice. */
 export const REMINDER_SOURCE_KIND = 'reporter-reminder'
@@ -18,15 +32,8 @@ export const REMINDER_STATE_KEY = 'reporterReminder'
 export const REMINDER_STATE_VERSION = 1
 
 /**
- * @typedef {{ round: number, lastRemindedRound: number }} ReporterState
- * round counts tool-calling assistant messages since the latest real user message.
- * lastRemindedRound is the round value at which this plugin's notice was committed.
+ * @typedef {import('./reporter-core.mjs').ReporterState} ReporterState
  */
-
-/** @returns {ReporterState} */
-export function createReporterState() {
-  return { round: 0, lastRemindedRound: 0 }
-}
 
 /**
  * An assistant reply counts only when it contains at least one tool-call block.
@@ -61,13 +68,12 @@ export function isRealUserMessage(message) {
 export function applyReporterEvent(state, event) {
   if (event?.type === 'assistant/message') {
     if (!hasToolCall(event.data?.message)) return state
-    return { round: state.round + 1, lastRemindedRound: state.lastRemindedRound }
+    return countToolRound(state)
   }
   if (event?.type === 'user/message') {
     const message = event.data
     if (isReminderMessage(message)) {
-      if (state.lastRemindedRound === state.round) return state
-      return { round: state.round, lastRemindedRound: state.round }
+      return markReminderSent(state)
     }
     if (isRealUserMessage(message)) {
       if (state.round === 0 && state.lastRemindedRound === 0) return state
@@ -75,26 +81,6 @@ export function applyReporterEvent(state, event) {
     }
   }
   return state
-}
-
-/**
- * Coerce a config value to a usable interval. Invalid values fall back to 5;
- * the Host schema rejects them before they reach normal operation.
- * @param {unknown} value
- */
-export function normalizeInterval(value) {
-  return Number.isInteger(value) && value >= 1 ? value : DEFAULT_INTERVAL
-}
-
-/**
- * Due means "at least interval rounds have accumulated since the last notice".
- * This works for any configured interval, including one changed mid-session.
- * @param {ReporterState} state
- * @param {unknown} interval
- */
-export function isReminderDue(state, interval) {
-  return state.round > 0
-    && state.round - state.lastRemindedRound >= normalizeInterval(interval)
 }
 
 /**
@@ -108,18 +94,6 @@ export function isReminderDue(state, interval) {
 export function shouldInjectReminder(state, interval, messages) {
   if (!isReminderDue(state, interval)) return false
   return !(Array.isArray(messages) && messages.some(isReminderMessage))
-}
-
-/** Visible text of the notice injected for one checkpoint. */
-export function buildReminderText(round) {
-  return [
-    `汇报提醒：自最近一条用户消息以来，已完成 ${round} 轮含工具调用的回复。`,
-    '请先回查用户原始要求和已核实的进展，然后在下一条回复开头写出三行检查点：',
-    '累计进展：已完成什么、依据是什么、还差什么',
-    '判断：对照用户要求，有无遗漏、偏差或未核实项',
-    '下一步：紧接着做什么、要验证什么',
-    '写完照常继续，不需要等待用户确认。',
-  ].join('\n')
 }
 
 /**

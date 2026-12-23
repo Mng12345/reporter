@@ -93,6 +93,14 @@ ln -s "$pkg" ~/.zcode/skills/reporter
 
 安装：在 DSH 插件页选择添加本地插件目录 `dsh-plugin`，或由插件管理器安装该目录。详见 [dsh-plugin/README.md](./dsh-plugin/README.md)。
 
+## ZCode 汇报提醒插件
+
+`zcode-plugin/` 是同一仓库中的 ZCode Hook 型插件。默认每 5 轮带工具调用的助手回复注入一次三行检查点提醒，按会话独立计数，通过 ZCode 官方 Hook 数据契约实现。
+
+安装：在 ZCode 的 **插件市场 → 添加 → 添加插件市场** 填写 `Mng12345/reporter`，确认后到 **个人** 分段找到 `reporter-reminder` 安装并启用。目标机器 `PATH` 中需要 Node.js。详见 [zcode-plugin/README.md](./zcode-plugin/README.md)。
+
+DSH 与 ZCode 插件共用 `shared/reporter-core.mjs` 的纯提醒规则；修改共享源后运行 `npm run sync:shared`，再运行 `npm test`。当前验证范围与仍需真实 ZCode 客户端确认的项目见插件 README。
+
 ## 许可
 
 [MIT](./LICENSE) © 2026 Mng12345

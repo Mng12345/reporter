@@ -1,0 +1,70 @@
+{
+  "description": "Reporter checkpoint reminder hooks",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/reporter-hook.mjs", "--interval", "${user_config.interval}"],
+            "timeoutMs": 10000,
+            "statusMessage": "重置汇报提醒计数"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/reporter-hook.mjs", "--interval", "${user_config.interval}"],
+            "timeoutMs": 10000,
+            "statusMessage": "检查汇报提醒"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/reporter-hook.mjs", "--interval", "${user_config.interval}"],
+            "timeoutMs": 10000,
+            "statusMessage": "检查汇报提醒"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/reporter-hook.mjs", "--interval", "${user_config.interval}"],
+            "timeoutMs": 10000,
+            "statusMessage": "检查汇报提醒"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "process",
+            "command": "node",
+            "args": ["${ZCODE_PLUGIN_ROOT}/hooks/reporter-hook.mjs", "--interval", "${user_config.interval}"],
+            "timeoutMs": 10000,
+            "statusMessage": "检查汇报提醒"
+          }
+        ]
+      }
+    ]
+  }
+}
