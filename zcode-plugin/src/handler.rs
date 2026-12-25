@@ -2,11 +2,14 @@ use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::path::Path;
 
-use crate::state::with_reporter_state;
+use crate::state::{with_reporter_state, ReporterState};
 use crate::transcript::find_tool_message_key;
-use crate::zcode_db::{find_message_id_by_tool_call, resolve_zcode_database_path};
+use crate::zcode_db::{
+    find_latest_assistant_message_id, find_message_id_by_tool_call, resolve_zcode_database_path,
+};
 use crate::{build_reminder_text, is_reminder_due};
 
+const DB_KEY_PREFIX: &str = "zcode-db:";
 const TOOL_EVENTS: [&str; 3] = ["PreToolUse", "PostToolUse", "PostToolUseFailure"];
 
 #[derive(Debug, Default)]
@@ -42,6 +45,58 @@ fn normalize_hook_input(payload: &Value) -> HookInput<'_> {
         transcript_path: non_empty_string(object, &["transcript_path", "transcriptPath"]),
         tool_use_id: non_empty_string(object, &["tool_use_id", "toolUseId", "toolCallId"]),
     }
+}
+
+fn database_message_key(message_id: &str) -> String {
+    format!("{DB_KEY_PREFIX}{message_id}")
+}
+
+/// Prefer the database id so the same reply has one identity at tool hooks and Stop.
+fn normalized_transcript_key(key: String) -> String {
+    match key.strip_prefix("id:") {
+        Some(message_id) => database_message_key(message_id),
+        None => key,
+    }
+}
+
+fn resolve_tool_message_key(
+    transcript_path: &Path,
+    db_path: Option<&Path>,
+    session_id: &str,
+    tool_use_id: &str,
+) -> Option<String> {
+    if let Some(database_path) = db_path {
+        if let Some(message_id) =
+            find_message_id_by_tool_call(database_path, session_id, tool_use_id, 80)
+        {
+            return Some(database_message_key(&message_id));
+        }
+    }
+    find_tool_message_key(transcript_path, tool_use_id).map(normalized_transcript_key)
+}
+
+/// Count a newly handled assistant message. Repeated hooks for that same message
+/// keep both the round and the reminder state unchanged.
+fn count_message_once(state: &mut ReporterState, message_key: &str) {
+    if let Some(last) = state.last_counted_message_key.as_deref() {
+        if last == message_key {
+            return;
+        }
+        // A readable transcript may have produced "id:..." before a database key
+        // was available. Treat both as the same message and upgrade the stored id.
+        let same_last_id = last
+            .strip_prefix("zcode-db:")
+            .or_else(|| last.strip_prefix("id:"));
+        let same_new_id = message_key
+            .strip_prefix("zcode-db:")
+            .or_else(|| message_key.strip_prefix("id:"));
+        if same_last_id.is_some() && same_last_id == same_new_id {
+            state.last_counted_message_key = Some(message_key.to_string());
+            return;
+        }
+    }
+    state.round = state.round.saturating_add(1);
+    state.last_counted_message_key = Some(message_key.to_string());
 }
 
 fn tool_reminder_output(event: &str, round: u64) -> Value {
@@ -84,6 +139,8 @@ pub fn handle_hook_event(
         });
     }
 
+    let db_path = resolve_zcode_database_path(data_dir, env);
+
     if TOOL_EVENTS.contains(&event) {
         let (Some(tool_use_id), Some(transcript_path)) = (input.tool_use_id, input.transcript_path)
         else {
@@ -93,27 +150,19 @@ pub fn handle_hook_event(
             });
         };
         let outcome = with_reporter_state(data_dir, session_id, |mut state| {
-            let mut message_key = find_tool_message_key(Path::new(transcript_path), tool_use_id);
-            if message_key.is_none() {
-                if let Some(database_path) = resolve_zcode_database_path(data_dir, env) {
-                    if let Some(message_id) =
-                        find_message_id_by_tool_call(&database_path, session_id, tool_use_id, 80)
-                    {
-                        message_key = Some(format!("zcode-db:{message_id}"));
-                    }
-                }
-            }
-            let Some(message_key) = message_key else {
+            let Some(message_key) = resolve_tool_message_key(
+                Path::new(transcript_path),
+                db_path.as_deref(),
+                session_id,
+                tool_use_id,
+            ) else {
                 return (
                     state,
                     None,
-                    Some("could not resolve the assistant message for this tool call from transcript or the ZCode database".to_string()),
+                    Some("could not resolve the assistant message for this tool call from the ZCode database or transcript".to_string()),
                 );
             };
-            if state.last_counted_message_key.as_deref() != Some(message_key.as_str()) {
-                state.round = state.round.saturating_add(1);
-                state.last_counted_message_key = Some(message_key);
-            }
+            count_message_once(&mut state, &message_key);
             if !is_reminder_due(state.round, state.last_reminded_round, interval) {
                 return (state, None, None);
             }
@@ -129,6 +178,15 @@ pub fn handle_hook_event(
 
     if event == "Stop" {
         let outcome = with_reporter_state(data_dir, session_id, |mut state| {
+            // A final text-only reply reaches no tool hook. Count the persisted
+            // assistant message here before deciding whether a report is due.
+            if let Some(database_path) = db_path.as_deref() {
+                if let Some(message_id) =
+                    find_latest_assistant_message_id(database_path, session_id)
+                {
+                    count_message_once(&mut state, &database_message_key(&message_id));
+                }
+            }
             if !is_reminder_due(state.round, state.last_reminded_round, interval) {
                 return (state, None, None);
             }
@@ -143,4 +201,34 @@ pub fn handle_hook_event(
     }
 
     Ok(Outcome::default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn transcript_ids_normalize_but_distinct_fallback_keys_do_not_collide() {
+        let mut state = ReporterState::default();
+        count_message_once(&mut state, "entry:first");
+        count_message_once(&mut state, "entry:second");
+        assert_eq!(state.round, 2);
+        count_message_once(&mut state, "entry:second");
+        assert_eq!(state.round, 2);
+
+        count_message_once(&mut state, "content:aaa");
+        count_message_once(&mut state, "content:bbb");
+        assert_eq!(state.round, 4);
+
+        count_message_once(&mut state, "id:msg_same");
+        assert_eq!(state.round, 5);
+        count_message_once(&mut state, "zcode-db:msg_same");
+        assert_eq!(state.round, 5);
+        assert_eq!(
+            state.last_counted_message_key.as_deref(),
+            Some("zcode-db:msg_same")
+        );
+        count_message_once(&mut state, "zcode-db:msg_next");
+        assert_eq!(state.round, 6);
+    }
 }

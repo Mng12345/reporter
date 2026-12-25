@@ -11,7 +11,11 @@ pub fn parse_interval_str(value: &str) -> Option<u64> {
         return None;
     }
     let number: f64 = trimmed.parse().ok()?;
-    if !number.is_finite() || number < 1.0 || number.fract() != 0.0 || number > u64::MAX as f64 {
+    if !number.is_finite()
+        || number < crate::MIN_INTERVAL as f64
+        || number.fract() != 0.0
+        || number > u64::MAX as f64
+    {
         return None;
     }
     Some(number as u64)
@@ -22,10 +26,13 @@ pub fn parse_interval_value(value: &Value) -> Option<u64> {
         Value::String(text) => parse_interval_str(text),
         Value::Number(number) => {
             if let Some(integer) = number.as_u64() {
-                return (integer >= 1).then_some(integer);
+                return (integer >= crate::MIN_INTERVAL).then_some(integer);
             }
             let float = number.as_f64()?;
-            if float.is_finite() && float >= 1.0 && float.fract() == 0.0 && float <= u64::MAX as f64
+            if float.is_finite()
+                && float >= crate::MIN_INTERVAL as f64
+                && float.fract() == 0.0
+                && float <= u64::MAX as f64
             {
                 Some(float as u64)
             } else {
@@ -106,9 +113,13 @@ mod tests {
     fn interval_values_and_priority_work() {
         assert_eq!(parse_interval_str("${user_config.interval}"), None);
         assert_eq!(parse_interval_str("3"), Some(3));
+        assert_eq!(parse_interval_str("2"), Some(2));
+        assert_eq!(parse_interval_str("1"), None);
         assert_eq!(parse_interval_str("0"), None);
         assert_eq!(parse_interval_str("1.5"), None);
         assert_eq!(parse_interval_value(&json!(0)), None);
+        assert_eq!(parse_interval_value(&json!(1)), None);
+        assert_eq!(parse_interval_value(&json!(2)), Some(2));
         assert_eq!(parse_interval_value(&json!(true)), None);
         assert_eq!(parse_interval_value(&json!("4")), Some(4));
 
@@ -136,6 +147,8 @@ mod tests {
         );
         fs::write(dir.join("settings.json"), r#"{ "interval": 4 }"#).unwrap();
         assert_eq!(resolve_interval(&[], &HashMap::new(), &dir), 4);
+        fs::write(dir.join("settings.json"), r#"{ "interval": 1 }"#).unwrap();
+        assert_eq!(resolve_interval(&[], &HashMap::new(), &dir), 5);
         assert_eq!(
             resolve_interval(&[], &HashMap::new(), Path::new("missing-dir")),
             5

@@ -78,6 +78,35 @@ pub fn try_find_message_id_by_tool_call(
         .optional()
 }
 
+/// Find the newest persisted assistant reply for one session. Stop uses this to
+/// count a final reply that had no tool call and therefore reached no tool hook.
+pub fn find_latest_assistant_message_id(db_path: &Path, session_id: &str) -> Option<String> {
+    try_find_latest_assistant_message_id(db_path, session_id)
+        .ok()
+        .flatten()
+}
+
+pub fn try_find_latest_assistant_message_id(
+    db_path: &Path,
+    session_id: &str,
+) -> rusqlite::Result<Option<String>> {
+    if session_id.is_empty() {
+        return Ok(None);
+    }
+    let connection = Connection::open_with_flags(
+        db_path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )?;
+    let _ = connection.busy_timeout(Duration::from_millis(250));
+    connection
+        .query_row(
+            "SELECT id FROM message WHERE session_id = ?1 AND json_extract(data, '$.role') = 'assistant' ORDER BY time_created DESC, sequence DESC, id DESC LIMIT 1",
+            params![session_id],
+            |row| row.get(0),
+        )
+        .optional()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -190,6 +219,53 @@ mod tests {
         assert_eq!(
             std::fs::canonicalize(resolved).unwrap(),
             std::fs::canonicalize(db).unwrap()
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn finds_only_the_latest_assistant_message_for_the_requested_session() {
+        let root = std::env::temp_dir().join(format!(
+            "zcode-reporter-latest-assistant-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let db = root.join("db.sqlite");
+        let connection = Connection::open(&db).unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, time_created INTEGER NOT NULL, sequence INTEGER, data TEXT NOT NULL);",
+            )
+            .unwrap();
+        let rows = [
+            ("msg_old_assistant", "sess_a", 1, 1, "assistant"),
+            ("msg_new_assistant", "sess_a", 2, 2, "assistant"),
+            ("msg_latest_user", "sess_a", 3, 3, "user"),
+            ("msg_b_assistant", "sess_b", 9, 9, "assistant"),
+        ];
+        for (id, session, time, sequence, role) in rows {
+            connection
+                .execute(
+                    "INSERT INTO message(id, session_id, time_created, sequence, data) VALUES (?1, ?2, ?3, ?4, ?5)",
+                    params![id, session, time, sequence, json!({ "role": role }).to_string()],
+                )
+                .unwrap();
+        }
+        assert_eq!(
+            try_find_latest_assistant_message_id(&db, "sess_a")
+                .unwrap()
+                .as_deref(),
+            Some("msg_new_assistant")
+        );
+        assert_eq!(
+            try_find_latest_assistant_message_id(&db, "sess_missing").unwrap(),
+            None
+        );
+        assert_eq!(try_find_latest_assistant_message_id(&db, "").unwrap(), None);
+        assert_eq!(
+            try_find_latest_assistant_message_id(&root.join("missing.sqlite"), "sess_a").ok(),
+            None
         );
         let _ = std::fs::remove_dir_all(root);
     }

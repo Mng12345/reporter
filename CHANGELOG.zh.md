@@ -1,15 +1,20 @@
 # 更新日志
 
-## 未发布
+## 1.2.0 - 2026-12-25
 
-### 新增
+### 不兼容变更
 
-- 新增独立的 DSH 汇报提醒插件（`dsh-plugin/`）：为每个 Session 分别统计带工具调用的助手回复，主对话、side conversation 与各级子 Agent 均适用；默认每 5 轮在下一条模型回复前插入可见的三行检查点提醒，只提醒，不拦工具。
-- DSH 设置页新增「汇报提醒」页面：可改轮次间隔（默认 5、整数且至少 1），保存后即时生效、无需重启，支持恢复默认；配置持久化到 DSH profile。
-- 计数从各 Session 自己的会话日志投影得到，只有真实用户消息清零；上下文压缩、插件提醒、工具结果不重置计数，父会话也不并入子 Agent 的内部轮次。回合即将提前关闭时用 `steer` 兜底送出提醒。
-- 新增 ZCode Hook 型汇报提醒插件（`zcode-plugin/` v0.2.0）：注册 `UserPromptSubmit`、`PreToolUse`、`PostToolUse`、`PostToolUseFailure`、`Stop`，按会话独立计数、并行工具调用去重，到点通过 `additionalContext` 注入三行提醒，并以 `Stop` 的 `decision: "block"` 兜底。仓库根新增 `marketplace.json`，用户可添加 GitHub 仓库地址作为 ZCode 插件市场。
-- ZCode 插件改为原生 Rust 单文件 Hook（`bin/reporter-hook.exe`）：移除 Node 运行时和每个工具事件启动 Node 进程的实现。真实 ZCode 4.2.0 的 `transcript_path` 为 0 字节时，只读查询本地 SQLite 并用 `tool_use_id` → `message_id` 去重；本机完整进程烟测中位 18.1 ms（旧 Node 版约 112 ms）。新增 13 项 Rust 单元/集成测试；DSH 原 19 项测试不变。
-- 将 DSH 使用的纯提醒规则保持在 `shared/reporter-core.mjs`，构建副本由 `scripts/sync-shared.mjs` 维护；移除 ZCode 的共享 JS 副本目标。
+- 汇报触发从「含工具调用的助手回复」改为「每条已落盘的助手回复计一轮思考」：无论是否调用工具、是否出现推理块，纯文字最终答复都计轮；并行工具只算一轮；已落盘的被打断半截回复也计入。失败重试等未产生助手回复的调用、后台标题和压缩摘要不计。
+- 满 N 轮后插入一条可见提醒，模型的下一条回复必须先写三行检查点再继续原任务。汇报回复本身也是已落盘助手回复，计一轮并取下一个 `R` 编号：默认第 5、10、15……轮触发提醒，R6、R11、R16……开头先汇报；若第 5 轮正好是纯文字最终答复，插件追加 R6 检查点回复。`R{n}` 与三行模板保留，但纯文字最终答复和汇报回复以后也编号。
+- 间隔必须大于 1，最小 2，默认仍为 5；旧配置 1 及其他无效值回退默认 5，避免汇报回复再次立即触发提醒。
+- 升级时 DSH 与 ZCode 两端计数都从零开始：DSH 投影状态版本升到 2，并在 DSH 用户目录下持久化一次性升级基线（`~/.dsh/.reporter-reminder/upgrade-baseline.json`），只统计基线之后的会话事件（仅提升版本会重放旧日志，做不到清零）；ZCode 磁盘状态升到 v2，v1 状态判为不兼容并丢弃。
+
+### 新增与修复
+
+- 新增独立的 DSH 汇报提醒插件（`dsh-plugin/` v0.2.0）：每个 Session 独立计数，主对话、side conversation 与各级子 Agent 均适用；从完整会话日志投影落盘助手回复，只有真实用户消息清零；回合因纯文字最终答复准备关闭时用 `steer` 让模型再回复一条写检查点。附设置页「汇报提醒」可改间隔（默认 5、有效值至少 2，保存即时生效、防非整数与旧值 1）、中英文说明与升级基线测试。
+- 新增 ZCode Hook 型插件（`zcode-plugin/` v0.3.0）：Rust 原生单文件 `bin/reporter-hook.exe`，不启动 Node、不常驻进程。`UserPromptSubmit` 重置当前会话；工具事件按消息去重计数，优先只读查询 ZCode 本地 SQLite，再回退 `transcript_path`；`Stop` 新增查询当前会话最新 `role=assistant` 消息，用于计入没有工具调用的纯文字最终回复，并在到点时以 `decision: "block"` 提醒。汇报回复同样由后续 `Stop` 计轮。仓根 `marketplace.json` 版本同步为 0.3.0。
+- ZCode v0.3.0 自动测试共 22 项（12 单元 + 10 集成/CLI），覆盖仅文字最终回复计轮、第 6/10 轮节奏、最小间隔 2、旧状态清零、同回复跨工具与 Stop 不重复计数、transcript 不同回退标识不碰撞；`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 通过。**真实 ZCode 4.2.0 是否调用 `Stop`、调用时最终回复是否已入库、续写回复是否再次触发 `Stop` 尚未实测，不能宣称真机已完整支持。** DSH v0.2.0 共 25 项测试通过；本机 Desktop 重启后已加载新版并产出新口径提醒，ZCode 真机验收仍待完成。
+- DSH 使用的共享规则保持在 `shared/reporter-core.mjs`，构建副本由 `scripts/sync-shared.mjs` 维护；技能说明、根 README、插件 README 与市场元数据同步更新。
 
 ## 1.1.2 - 2026-12-03
 

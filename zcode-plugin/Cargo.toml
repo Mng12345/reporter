@@ -1,6 +1,6 @@
 [package]
 name = "reporter-reminder-zcode"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "Native reporter checkpoint reminder hook for ZCode"
 license = "MIT"

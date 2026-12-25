@@ -20,9 +20,9 @@ window.__ModuleLoader__.load({
     const DICTS = {
       zh: {
         pageLabel: '汇报提醒',
-        intro: '对所有会话生效（包括主对话、侧边对话与各级子 Agent）：每满若干轮带工具调用的助手回复，就在下一条模型回复前插入一条检查点提醒。只提醒，不拦截工具，也不检查模型是否照做。',
-        fieldLabel: '每隔几轮提醒一次',
-        fieldHint: '默认 5。只接受大于等于 1 的整数；保存后下一次检查就按新间隔判断。',
+        intro: '对所有会话生效（包括主对话、侧边对话与各级子 Agent）：每条助手回复计一轮，无论是否调用工具。做满若干轮后，在下一条回复前插入提醒，让模型先写检查点再继续。只提醒，不拦截工具，也不检查模型是否照做。',
+        fieldLabel: '每隔几轮思考提醒一次',
+        fieldHint: '默认 5。只接受大于等于 2 的整数；保存后下一次检查就按新间隔判断。',
         current: '当前生效：每 {n} 轮',
         badgeDefault: '默认值',
         badgeOverride: '已自定义',
@@ -32,7 +32,7 @@ window.__ModuleLoader__.load({
         resetting: '恢复中…',
         saved: '已保存。下一次检查会使用新间隔。',
         resetDone: '已恢复默认设置。',
-        invalid: '请输入大于等于 1 的整数。',
+        invalid: '请输入大于等于 2 的整数。',
         saveFailed: '保存没有成功，请检查输入后重试。',
         resetFailed: '恢复默认没有成功，请重试。',
         loading: '正在读取设置…',
@@ -41,9 +41,9 @@ window.__ModuleLoader__.load({
       },
       en: {
         pageLabel: 'Reporter reminder',
-        intro: 'Applies to all conversations, including main chats, side conversations and subagents at every depth: after every N assistant replies that use tools, inserts a visible checkpoint reminder before the next model reply. It only reminds: tools are never blocked and the reply is not checked.',
-        fieldLabel: 'Remind me every N rounds',
-        fieldHint: 'Default 5. Enter a whole number of at least 1; the next check uses the new interval after saving.',
+        intro: 'Applies to all conversations, including main chats, side conversations and subagents at every depth. Every assistant reply counts as one round, whether or not it uses tools. After N rounds, a visible reminder asks the model to start its next reply with a checkpoint before continuing. It only reminds: tools are never blocked and the reply is not checked.',
+        fieldLabel: 'Remind me every N thinking rounds',
+        fieldHint: 'Default 5. Enter a whole number of at least 2; the next check uses the new interval after saving.',
         current: 'Currently active: every {n} rounds',
         badgeDefault: 'Default',
         badgeOverride: 'Custom',
@@ -53,7 +53,7 @@ window.__ModuleLoader__.load({
         resetting: 'Restoring…',
         saved: 'Saved. The next check will use the new interval.',
         resetDone: 'Restored the default setting.',
-        invalid: 'Enter a whole number of at least 1.',
+        invalid: 'Enter a whole number of at least 2.',
         saveFailed: 'The save did not succeed. Check the value and try again.',
         resetFailed: 'Restoring the default did not succeed. Try again.',
         loading: 'Reading settings…',
@@ -139,7 +139,7 @@ window.__ModuleLoader__.load({
       const trimmed = String(text).trim()
       if (!/^\d+$/.test(trimmed)) return null
       const value = Number(trimmed)
-      return Number.isSafeInteger(value) && value >= 1 ? value : null
+      return Number.isSafeInteger(value) && value >= 2 ? value : null
     }
 
     function hasOwn(object, key) {
@@ -157,7 +157,7 @@ window.__ModuleLoader__.load({
         const [pending, setPending] = useState('')
         const [note, setNote] = useState(null)
 
-        const accepted = Number.isInteger(snapshot.value?.interval) && snapshot.value.interval >= 1
+        const accepted = Number.isInteger(snapshot.value?.interval) && snapshot.value.interval >= 2
           ? snapshot.value.interval
           : DEFAULT_INTERVAL
         const text = draft === null ? String(accepted) : draft

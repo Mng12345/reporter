@@ -1,8 +1,8 @@
 {
   "name": "@mng12345/dsh-reporter-reminder",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "DSH plugin: visible checkpoint reminders after every N tool-using assistant replies.",
+  "description": "DSH plugin: visible checkpoint reminders after every N persisted assistant replies.",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -14,6 +14,7 @@
   },
   "files": [
     "index.js",
+    "baseline.js",
     "reporter-state.js",
     "reporter-core.mjs",
     "client.js",

@@ -1,7 +1,7 @@
 {
   "name": "reporter-reminder",
-  "version": "0.2.0",
-  "description": "Native Rust checkpoint reminders for every N tool-using assistant replies in ZCode.",
+  "version": "0.3.0",
+  "description": "Native Rust checkpoint reminders for every N persisted assistant replies in ZCode.",
   "author": {
     "name": "Mng12345"
   },
@@ -18,8 +18,8 @@
   "userConfig": {
     "interval": {
       "type": "number",
-      "title": "提醒间隔（轮）",
-      "description": "每隔几轮含工具调用的助手回复提醒一次，默认 5。",
+      "title": "提醒间隔（思考轮）",
+      "description": "每条助手回复计一轮，每隔几轮提醒一次；必须为大于 1 的整数，默认 5。",
       "default": 5
     }
   }

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Reporter reminder",
-    "description": "Applies to all conversations, including side conversations and subagents at every depth. Adds a visible checkpoint reminder after every N assistant replies that use tools (default 5). Change the interval in Settings → Reporter reminder. It reads local session events only, makes no network requests, does not block tools, and does not verify that the reply follows the reminder. Turning the plugin off stops all reminders."
+    "description": "Applies to all conversations, including side conversations and subagents at every depth. Every assistant reply counts as one round, whether or not it uses tools. After N thinking rounds (default 5), adds a visible checkpoint reminder before the next reply so the model reports first and then continues. Change the interval in Settings → Reporter reminder (minimum 2). It reads local session events only, makes no network requests, does not block tools, and does not verify that the reply follows the reminder. Turning the plugin off stops all reminders."
   }
 }

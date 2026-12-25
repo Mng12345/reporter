@@ -1,16 +1,16 @@
 /**
  * Host half of the Reporter reminder bundle.
  *
- * Counts committed tool-using assistant replies in each Session's projection
- * and adds a visible reminder at the next model step once the configured
- * number of rounds has elapsed. Main conversations, side conversations and
- * subagents at every depth are all eligible. It does not intercept or deny
- * tool execution.
+ * Counts every committed assistant reply in each Session's projection and adds
+ * a visible reminder at the next model step once the configured number of
+ * rounds has elapsed. Main conversations, side conversations and subagents at
+ * every depth are all eligible. It does not verify or force the checkpoint.
  */
 
 import { randomUUID } from 'node:crypto'
 import z from '@deepseek-ai/schemastery'
 import { z as zod } from 'zod'
+import { defaultBaselineFile, loadOrCreateBaseline } from './baseline.js'
 import {
   REMINDER_STATE_KEY,
   REMINDER_STATE_VERSION,
@@ -36,7 +36,7 @@ export const Config = z.object({
     .step(1)
     .min(1)
     .default(5)
-    .description('每隔几轮含工具调用的助手回复提醒一次')
+    .description('每隔几轮思考提醒一次（每条已落盘的助手回复计一轮；有效值至少为 2）')
     .volatile(),
 })
 
@@ -63,14 +63,19 @@ function readInterval(config) {
 /**
  * @param {import('@deepseek-ai/cordis').Context} ctx
  * @param {{ interval?: unknown }} config
+ * @param {{ baselineFile?: string, baselineTime?: number }} [options]
  */
-export function apply(ctx, config) {
+export function apply(ctx, config, options = {}) {
+  const baselineTime = Number.isFinite(options.baselineTime)
+    ? options.baselineTime
+    : loadOrCreateBaseline(options.baselineFile ?? defaultBaselineFile(), ctx.logger)
+
   const registration = Promise.resolve(ctx.sessionProjections.register({
     key: REMINDER_STATE_KEY,
     stateSchema,
     stateVersion: REMINDER_STATE_VERSION,
     init: () => createReporterState(),
-    apply: applyReporterEvent,
+    apply: (state, event) => applyReporterEvent(state, event, { sinceTime: baselineTime }),
   }))
 
   let handle

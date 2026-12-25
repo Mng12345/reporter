@@ -8,7 +8,7 @@
 
 import {
   buildReminderText,
-  countToolRound,
+  countAssistantReply,
   createReporterState,
   isReminderDue,
   markReminderSent,
@@ -16,6 +16,7 @@ import {
 
 export {
   DEFAULT_INTERVAL,
+  MIN_INTERVAL,
   buildReminderText,
   createReporterState,
   isReminderDue,
@@ -29,20 +30,11 @@ export const REMINDER_SOURCE_KIND = 'reporter-reminder'
 export const REMINDER_STATE_KEY = 'reporterReminder'
 
 /** Projection schema version; bump when the folded fields change meaning. */
-export const REMINDER_STATE_VERSION = 1
+export const REMINDER_STATE_VERSION = 2
 
 /**
  * @typedef {import('./reporter-core.mjs').ReporterState} ReporterState
  */
-
-/**
- * An assistant reply counts only when it contains at least one tool-call block.
- * @param {unknown} message
- */
-export function hasToolCall(message) {
-  return Array.isArray(message?.content)
-    && message.content.some((block) => block?.type === 'tool-call')
-}
 
 /** @param {unknown} message */
 export function isReminderMessage(message) {
@@ -63,12 +55,13 @@ export function isRealUserMessage(message) {
  * reference so projections publish nothing for them.
  * @param {ReporterState} state
  * @param {{ type?: string, data?: any }} event
+ * @param {{ sinceTime?: number }} [options] Ignore events older than the upgrade baseline.
  * @returns {ReporterState}
  */
-export function applyReporterEvent(state, event) {
+export function applyReporterEvent(state, event, { sinceTime = 0 } = {}) {
+  if (typeof event?.time === 'number' && event.time < sinceTime) return state
   if (event?.type === 'assistant/message') {
-    if (!hasToolCall(event.data?.message)) return state
-    return countToolRound(state)
+    return countAssistantReply(state)
   }
   if (event?.type === 'user/message') {
     const message = event.data
@@ -111,7 +104,7 @@ export function buildReminderMessage(round, id) {
     source: {
       kind: REMINDER_SOURCE_KIND,
       form: 'notice',
-      summary: `汇报提醒：已完成 ${round} 轮，请先做检查点`,
+      summary: `汇报提醒：已完成 ${round} 轮思考，请先做检查点`,
     },
   }
 }

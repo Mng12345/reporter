@@ -1,13 +1,13 @@
 {
   "name": "@mng12345/reporter",
-  "version": "1.1.2",
-  "description": "Agent skill: 周期复盘、累计规划与进度汇报（每 5 轮含工具调用的回复输出三行检查点，含 R{n} 自证标记）",
+  "version": "1.2.0",
+  "description": "Agent skill: 周期复盘、累计规划与进度汇报（每条落盘助手回复计一轮思考，每满 5 轮在下一轮开头输出三行检查点，含 R{n} 标记）",
   "keywords": [
     "agent-skill",
     "skill",
     "reporting",
     "progress",
-    "tool-calls",
+    "thinking-rounds",
     "claude-code",
     "zcode",
     "dsh"

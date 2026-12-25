@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-pub const REPORTER_STATE_VERSION: u32 = 1;
+pub const REPORTER_STATE_VERSION: u32 = 2;
 const LOCK_WAIT: Duration = Duration::from_secs(3);
 const STALE_LOCK: Duration = Duration::from_secs(30);
 
@@ -234,7 +234,7 @@ mod tests {
         let text = fs::read_to_string(state_file_path(&dir, session)).unwrap();
         assert_eq!(
             text,
-            r#"{"version":1,"round":1,"lastRemindedRound":0,"lastCountedMessageKey":"zcode-db:msg"}"#
+            r#"{"version":2,"round":1,"lastRemindedRound":0,"lastCountedMessageKey":"zcode-db:msg"}"#
         );
         let outcome = with_reporter_state(&dir, session, |state| (state, None, None)).unwrap();
         assert_eq!(outcome.warning, None);
@@ -262,6 +262,23 @@ mod tests {
         })
         .unwrap();
         assert_eq!(outcome.warning, None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn version_one_state_is_incompatible_and_starts_from_zero() {
+        let dir = temp_dir();
+        let path = state_file_path(&dir, "s");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, r#"{"version":1,"round":5,"lastRemindedRound":5,"lastCountedMessageKey":"zcode-db:old"}"#).unwrap();
+        let outcome = with_reporter_state(&dir, "s", |state| {
+            assert_eq!(state.round, 0);
+            assert_eq!(state.last_reminded_round, 0);
+            assert_eq!(state.last_counted_message_key, None);
+            (state, None, None)
+        })
+        .unwrap();
+        assert!(outcome.warning.unwrap().contains("invalid reporter state"));
         let _ = fs::remove_dir_all(&dir);
     }
 }

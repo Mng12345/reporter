@@ -5,8 +5,8 @@
     {
       "name": "reporter-reminder",
       "source": "./zcode-plugin",
-      "version": "0.2.0",
-      "description": "Native Rust checkpoint reminders for every N tool-using assistant replies in ZCode.",
+      "version": "0.3.0",
+      "description": "Native Rust checkpoint reminders for every N persisted assistant replies in ZCode.",
       "category": "productivity",
       "tags": ["reporter", "reminder", "checkpoint", "hooks"]
     }
